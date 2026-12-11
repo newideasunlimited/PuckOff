@@ -123,6 +123,11 @@ leads only to the bootloader, never to a flash write. Malformed control reports 
 OUT packets are logged and discarded. This is not Nintendo's `0x80` USB
 handshake / `0x01` subcommand / `0x30` input Pro Controller protocol.
 
+> **Not hardware-tested yet:** the software route to the UF2 bootloader
+> (`SWITCH_BOOTLOADER_REPORT` sent by `tools/puckoff_bootloader.py`, commit
+> 13decdb) passes the host tests only; it has not been tried on a board. Keep
+> physical reset access until it has.
+
 The [captured original descriptors][wired-descriptors] use one HID interface,
 64-byte endpoints and 5 ms polling. PuckOff keeps its own strings and the
 existing 200 mA configuration power declaration, not the captured 500 mA value.
