@@ -3,7 +3,7 @@
 PuckOff implements its own HID reports on Zephyr's **new USB device stack**.
 Generic mode is the default. The second mode targets the publicly documented
 wired Pokken-style protocol accepted by the original Nintendo Switch; it is
-**opt-in and not yet hardware-verified in PuckOff**. There is no host
+**opt-in**, and was first confirmed on hardware on 2026-11-02 (see the Switch 2 note below). There is no host
 autodetection, Nintendo Pro Controller protocol, or Xbox/PlayStation
 authentication implementation.
 
@@ -41,7 +41,7 @@ applications must not assume W3C standard button/axis indices.
 | Interrupt OUT | None | 8-byte vendor reports, 64-byte endpoint, 5 ms polling |
 | Report IDs | None | None |
 | Buttons | 16 | 13 |
-| Sticks | Four signed 16-bit axes | Four unsigned 8-bit axes |
+| Sticks | Four signed 16-bit axes | Four unsigned 8-bit axes, 10 % radial deadzone, rescaled |
 | Triggers | Two analog 8-bit axes | Digital ZL/ZR at half travel or trigger click |
 | D-pad | Hat 0..7 clockwise from up, 8 centered | Same |
 
@@ -85,21 +85,48 @@ a VID/PID substitution**.
 |-------------|----------|
 | 0..1 | Little-endian buttons: Y, B, A, X, L, R, ZL, ZR, Minus, Plus, L3, R3, Home; upper three bits zero |
 | 2 | Hat 0..7, 8 centered; high nibble zero |
-| 3..6 | Left X/Y, right X/Y, 0..255; center 128; positive Y down |
+| 3..6 | Left X/Y, right X/Y, 0..255; center 128; positive Y down. Each stick passes a radial deadzone of 10 % of travel (`SWITCH_STICK_DEADZONE`); inside it both bytes are 128, beyond it the vector is rescaled so the deadzone edge is centre and full travel still reaches 0/255 on an axis |
 | 7 | Vendor byte, always zero |
 
 Face buttons keep their **physical positions**: Steam A (south) becomes Switch
 B; Steam B (east) becomes A; Steam X (west) becomes Y; Steam Y (north) becomes X.
-LB/RB map to L/R, View/Menu to Minus/Plus, and Steam to Home. QAM, back buttons,
-touchpads and touch sensors are not exposed. The conservative 13-button
+LB/RB map to L/R, View/Menu to Minus/Plus, and Steam to Home. While a finger
+rests on a trackpad, that pad's position stands in for the stick on the same
+side (`gamepad_pads_as_sticks()`), so either can drive a game's stick input;
+the pads are not exposed in any other form. QAM, back buttons and touch
+sensors are not exposed. The conservative 13-button
 descriptor does not declare Capture. No rumble, player LEDs, motion, NFC,
 battery reporting, console wakeup, or Switch 2 compatibility is claimed.
 
+Hardware result (2026-11-02): the two-minute recovery variant of this image
+was plugged into a **Nintendo Switch 2** with Pro Controller Wired
+Communication enabled. The console accepted the device and the human tester
+drove it with the controller until the image rebooted itself into the
+bootloader at the two-minute mark, after which the console asked for a
+controller again, as expected for that variant. Button-by-button mapping, a
+named game and the standalone playing image are still to be checked; the
+original Switch remains untested. During that session the left stick drifted
+slightly when released: the console applies no deadzone to a wired generic
+controller and the encoder passed the stick's resting offset (about 2-3 % of
+travel) straight through. The radial deadzone above was added in response and
+confirmed on the same console on 2026-11-03, together with the trackpads
+standing in for the sticks: the released stick sat still and both pads moved
+the game like their sticks.
+
 Both control `SET_REPORT(Output, ID 0)` and interrupt OUT accept exactly eight
 bytes. They retain an opaque vendor report for `GET_REPORT(Output, ID 0)` but
-do not drive any actuator. Malformed control reports stall; malformed interrupt
+do not drive any actuator. One value is special: the bytes `PuckOff` followed
+by `0x57` (`SWITCH_BOOTLOADER_REPORT`) make the board reboot into the UF2
+bootloader about 50 ms later, which is the console-less image's software route
+to a reflash (`tools/puckoff_bootloader.py`). Any USB host can send it; it
+leads only to the bootloader, never to a flash write. Malformed control reports stall; malformed interrupt
 OUT packets are logged and discarded. This is not Nintendo's `0x80` USB
 handshake / `0x01` subcommand / `0x30` input Pro Controller protocol.
+
+> **Not hardware-tested yet:** the software route to the UF2 bootloader
+> (`SWITCH_BOOTLOADER_REPORT` sent by `tools/puckoff_bootloader.py`, commit
+> 13decdb) passes the host tests only; it has not been tried on a board. Keep
+> physical reset access until it has.
 
 The [captured original descriptors][wired-descriptors] use one HID interface,
 64-byte endpoints and 5 ms polling. PuckOff keeps its own strings and the
@@ -276,9 +303,13 @@ magic/cold-reboot call at the deadline; it does not claim a physical remount.
    confirm A is the Steam controller's physical B button in this positional
    mapping. Record the console firmware, dock/adapter and game. Leave
    untested features and Switch 2 explicitly unknown.
-8. To change pairing or recover, double-tap RST to GND and restore the
-   known-good generic UF2. The standalone Switch image intentionally has no
-   serial setup console.
+8. To change pairing or reflash, run `python tools/puckoff_bootloader.py`
+   with the board on the computer: it sends the bootloader output report
+   (ASCII `PuckOff` + `0x57`, `CONFIG_PUCKOFF_USB_BOOTLOADER_REPORT`, on by
+   default in the Switch profile) and waits for the UF2 drive. Double-tapping
+   RST to GND does the same by hand and is the fallback for an image that
+   does not boot. The standalone Switch image intentionally has no serial
+   setup console.
 
 ## Provenance
 

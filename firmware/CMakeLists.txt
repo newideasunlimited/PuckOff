@@ -21,6 +21,7 @@ if(CONFIG_PUCKOFF_TRANSPORT_USB_RAW_RF)
 		src/usb.c
 	)
 	target_sources_ifdef(CONFIG_PUCKOFF_USB_SWITCH app PRIVATE src/usb_switch.c)
+	target_sources_ifdef(CONFIG_PUCKOFF_SNIFFER app PRIVATE src/sniff.c)
 	target_sources_ifdef(CONFIG_SHELL app PRIVATE src/console.c)
 elseif(CONFIG_PUCKOFF_TRANSPORT_BLE_DIAGNOSTIC)
 	if(NOT CONFIG_BT_LL_SOFTDEVICE)
@@ -43,10 +44,16 @@ elseif(CONFIG_PUCKOFF_TRANSPORT_BLE_BRIDGE)
 		src/input.c
 		src/usb.c
 		src/console.c
+		src/ble/bridge.c
 		src/ble/bridge_shell.c
 		src/ble/gamepad.c
+		src/ble/hid_map.c
+		src/ble/modes.c
+		src/ble/remote.c
 		src/ble/report_state.c
 	)
 else()
 	message(FATAL_ERROR "Select exactly one PuckOff transport and radio owner.")
 endif()
+
+target_sources_ifdef(CONFIG_PUCKOFF_BOOT_GUARD app PRIVATE src/boot_guard.c)

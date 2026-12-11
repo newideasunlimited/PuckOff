@@ -20,10 +20,10 @@ used on redistributed, sold, or manufactured devices. See
 | Controller link (2.4 GHz, 250 Hz target)  | Baseline demonstrated on one controller |
 | Generic USB HID gamepad                  | macOS HIDAPI and Brave input confirmed on the baseline; other hosts/games need testing |
 | Four stored bonds, one active controller | Implemented; not four simultaneous gamepads |
-| Wired Switch / Pokken-style USB HID      | Implemented, opt-in; hardware validation pending |
+| Wired Switch / Pokken-style USB HID      | Implemented, opt-in; controller input, stick deadzone and pads-as-sticks confirmed on a Nintendo Switch 2 |
 | Xbox / PlayStation console support       | Not implemented; no authentication support |
 | Steam receiver mode (pairing from Steam)  | Planned      |
-| Bluetooth to TVs, phones, Apple TV        | Experimental BLE bridge build; untested on hardware |
+| Bluetooth to TVs, phones, Apple TV        | Experimental BLE bridge build with gamepad and TV-remote modes; gamepad and remote modes verified on an LG TV, remote mode only on a Samsung TV, gamepad on an iPhone; a gamepad-only variant (`modes/ble-gamepad-only.conf`) delivers input to a Mac mini over plain HID, but current macOS claims every generic HID gamepad for Apple's GameController framework without listing it, so Steam does not see the puck there (SDL issue 16473); Apple TV and Android hosts untested |
 | Copy a pairing to any number of boards    | Host-assisted setup |
 
 ## Hardware
@@ -82,8 +82,9 @@ From an existing matching SDK workspace:
 
 The output is `build/receiver/firmware/zephyr/zephyr.uf2` in that checkout.
 Generic HID plus the serial console remains the default. The experimental
-wired Switch image has **no serial console**; build and recovery instructions
-are in [USB modes](docs/usb-modes.md).
+wired Switch image has **no serial console**; `tools/puckoff_bootloader.py`
+sends it back to the UF2 bootloader over USB HID for reflashing. Build and
+recovery instructions are in [USB modes](docs/usb-modes.md).
 
 ## Native Apple companion apps
 
